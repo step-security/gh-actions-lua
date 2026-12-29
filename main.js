@@ -21,11 +21,11 @@ async function validateSubscription() {
     "https://docs.stepsecurity.io/actions/stepsecurity-maintained-actions";
 
   core.info("");
-  core.info("[1;36mStepSecurity Maintained Action[0m");
+  core.info("\u001B[1;36mStepSecurity Maintained Action\u001B[0m");
   core.info(`Secure drop-in replacement for ${upstream}`);
   if (repoPrivate === false)
-    core.info("[32m✓ Free for public repositories[0m");
-  core.info(`[36mLearn more:[0m ${docsUrl}`);
+    core.info("\u001B[32m✓ Free for public repositories\u001B[0m");
+  core.info(`\u001B[36mLearn more:\u001B[0m ${docsUrl}`);
   core.info("");
 
   if (repoPrivate === false) return;
@@ -42,10 +42,10 @@ async function validateSubscription() {
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 403) {
       core.error(
-        `[1;31mThis action requires a StepSecurity subscription for private repositories.[0m`,
+        `\u001B[1;31mThis action requires a StepSecurity subscription for private repositories.\u001B[0m`,
       );
       core.error(
-        `[31mLearn how to enable a subscription: ${docsUrl}[0m`,
+        `\u001B[31mLearn how to enable a subscription: ${docsUrl}\u001B[0m`,
       );
       process.exit(1);
     }
@@ -60,15 +60,15 @@ const LUA_VERSIONS = {
   "5.1": "5.1.5",
   "5.2": "5.2.4",
   "5.3": "5.3.6",
-  "5.4": "5.4.8",
-  "5.5": "5.5.0",
+  "5.4": "5.4.9",
+  "5.5": "5.5.1",
   "luajit": "luajit-2.1"
 };
 
 const LUAJIT_CONFIG = {
   "luajit-2.0": { url: "https://github.com/luajit/luajit.git", branch: "v2.0", binary: "luajit" },
   "luajit-2.1": { url: "https://github.com/luajit/luajit.git", branch: "v2.1", binary: "luajit" },
-  "luajit-2.1.0-beta3": { url: "https://github.com/luajit/luajit.git", branch: "v2.1.0-beta3", binary: "luajit-2.1.0-beta3" },
+  "luajit-2.1.0-beta3": { url: "https://github.com/openresty/luajit2.git", branch: "v2.1.0-beta3", binary: "luajit-2.1.0-beta3" },
   "luajit-master": { url: "https://github.com/luajit/luajit.git", branch: "master", binary: "luajit" },
   "luajit-openresty": { url: "https://github.com/openresty/luajit2.git", branch: "v2.1-agentzh", binary: "luajit" }
 };
@@ -107,6 +107,10 @@ function logWarning(message) {
   core.warning(`gh-actions-lua: ${message}`);
 }
 
+function isRootUser() {
+  return process.getuid && process.getuid() === 0;
+}
+
 async function setupLuaJITSymlinks(sourceDir, installDir, binaryName) {
   const os = getOperatingSystem();
   const binDir = createPosixPath(installDir, "bin");
@@ -132,7 +136,7 @@ async function buildLuaJIT(installPath, version) {
   
   if (!config) {
     config = {
-      url: LUAJIT_CONFIG["luajit-master"].url,
+      url: LUAJIT_CONFIG["luajit-openresty"].url,
       branch: `v${versionKey}`,
       binary: "luajit"
     };
@@ -143,6 +147,7 @@ async function buildLuaJIT(installPath, version) {
   const repoName = config.url.match(/.*\/(.*)\.git/)[1];
 
   await io.mkdirP(buildDir);
+  await io.rmRF(path.join(buildDir, repoName));
   await exec.exec(`git clone --branch ${config.branch} --single-branch ${config.url}`, undefined, {
     cwd: buildDir
   });
@@ -195,7 +200,9 @@ async function copyFiles(targetDir, sourceDir, fileList) {
 }
 
 async function buildLuaWindows(extractPath, installPath, version) {
-  const compileFlags = core.getInput('luaCompileFlags');
+  if (core.getInput('luaCompileFlags')) {
+    logWarning("luaCompileFlags has no effect on Windows builds");
+  }
   const compiler = "cl /nologo /MD /O2 /W3 /c /D_CRT_SECURE_NO_DEPRECATE";
   
   const compiledObjects = {
@@ -263,10 +270,13 @@ async function buildStandardLua(installPath, version) {
 
   if (os.isMacOS) {
     await exec.exec("brew install readline ncurses");
-  } else {
-    await exec.exec("sudo apt-get install -q libreadline-dev libncurses-dev", undefined, {
-      env: { DEBIAN_FRONTEND: "noninteractive", TERM: "linux" }
+  } else if (await io.which("apt-get")) {
+    const prefix = isRootUser() ? "" : "sudo ";
+    await exec.exec(`${prefix}apt-get install -qy libreadline-dev libncurses-dev`, undefined, {
+      env: { ...process.env, DEBIAN_FRONTEND: "noninteractive", TERM: "linux" }
     });
+  } else {
+    logWarning("readline and ncurses dependencies could not be installed; apt-get unavailable");
   }
 
   let makeCommand = `-j ${os.isMacOS ? "macosx" : "linux"}`;

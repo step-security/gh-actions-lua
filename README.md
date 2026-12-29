@@ -12,7 +12,7 @@ Automatically adds `.lua/bin` to the system PATH for direct `lua` command access
 
 ## Usage
 
-Basic Lua installation: (Defaults to latest stable release, currently 5.5.0)
+Basic Lua installation: (Defaults to latest stable release, currently 5.5.1)
 
 ```yaml
 - uses: step-security/gh-actions-lua@v13
@@ -31,7 +31,7 @@ Install LuaJIT variant:
 ```yaml
 - uses: step-security/gh-actions-lua@v13
   with:
-    luaVersion: "luajit-2.1.0-beta3"
+    luaVersion: "luajit-2.1"
 ```
 
 For Windows environments, include the MSVC development tools setup:
@@ -55,8 +55,8 @@ Supported versions:
 * `"5.1.5"`
 * `"5.2.4"`
 * `"5.3.6"`
-* `"5.4.7"`
-* `"5.5.0"`
+* `"5.4.9"`
+* `"5.5.1"`
 * `"luajit-2.0"`
 * `"luajit-2.1"`
 * `"luajit-master"`
@@ -65,8 +65,9 @@ Supported versions:
 Source locations:
 
 * `luajit-openresty` — Downloads from https://github.com/openresty/luajit2 (master branch)
-* `luajit-*` variants — Downloads from https://github.com/luajit/luajit (respective branches)
-* Standard versions — Downloads from https://www.lua.org/ftp/
+* `luajit-2.0`, `luajit-2.1`, `luajit-master` — Downloads from https://github.com/luajit/luajit (respective branches)
+* Other `luajit-*` versioned tags (e.g. `luajit-2.1.0-beta3`) — Downloads from https://github.com/openresty/luajit2 (upstream no longer publishes release tags)
+* Standard versions — Downloads from https://lua.org/ftp/
 
 **Quick aliases**
 
@@ -105,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - uses: step-security/gh-actions-lua@v13
       with:
@@ -137,10 +138,10 @@ jobs:
   test:
     strategy:
       matrix:
-        luaVersion: ["5.1.5", "5.2.4", "luajit-2.1.0-beta3"]
+        luaVersion: ["5.1.5", "5.2.4", "luajit-2.1.0"]
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - uses: step-security/gh-actions-lua@v13
       with:
         luaVersion: ${{ matrix.luaVersion }}
