@@ -1,0 +1,11 @@
+[[IgnoredVulns]]
+id = "GHSA-2gwh-2hvc-7qgh"
+reason = "globEscape is only called with system/runner-controlled paths (cwd, homedir), not user input — ReDoS not reachable"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "globParts processes only fixed system paths (installPath = cwd + constant), not user-crafted patterns — amplification DoS not reachable"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+reason = "minimatch.escape() is exported but never called in this action's code path"
